@@ -1,0 +1,222 @@
+﻿@page "/"
+@implements IDisposable
+
+@inject PublicationController PublicationController
+@inject ReaderController ReaderController
+@inject ReaderInteropService InteropService
+
+<div class="reader-background"
+     style="
+    background-color:@ReaderController.CurrentScheme.BackgroundColor;
+    color:@ReaderController.CurrentScheme.FontColor;
+    min-height:100vh;
+    padding:2rem;"
+     @onclick="ToggleReader">
+
+    @if (ReaderController.IsComplete)
+    {
+        <div class="text-center my-3">
+
+            <button class="btn btn-secondary me-3" @onclick="Replay">
+                🔁 Opnieuw
+            </button>
+
+            <button class="btn btn-outline-secondary me-2" @onclick="PreviousChapter">
+                ⏮️ Vorig hoofdstuk
+            </button>
+
+            <button class="btn btn-outline-secondary" @onclick="NextChapter">
+                ⏭️ Volgend hoofdstuk
+            </button>
+
+        </div>
+    }
+
+    @if (!ReaderController.ReaderStarted && PublicationController.CurrentChapter is not null)
+    {
+        <div class="chapter-title">
+            @PublicationController.CurrentChapter.Title
+        </div>
+
+        @foreach (var part in PublicationController.CurrentChapter.Sections)
+        {
+            if (!string.IsNullOrWhiteSpace(part.SubTitle))
+            {
+                <div class="section-subtitle">@part.SubTitle</div>
+            }
+        }
+    }
+
+    @if (ReaderController.IsCountdownActive)
+    {
+        <div class="countdown-overlay">
+            <h1>@ReaderController.CountdownText</h1>
+        </div>
+    }
+
+    @if (ReaderController.ReaderStarted && !ReaderController.IsCountdownActive)
+    {
+        <div class="reader-stage">
+
+            <div class="focus-line"></div>
+
+            <div class="word-preview-container">
+
+                <span class="preview-left">@ShortPreviousWord</span>
+
+                <span class="word-container"
+                      style="@WordStyle">
+
+                    @PublicationController.CurrentWord
+
+                </span>
+
+                <span class="preview-right">@ShortNextWord</span>
+
+            </div>
+
+        </div>
+    }
+
+</div>
+
+@code {
+
+    private Timer _timer;
+
+    private string WordStyle =>
+        $"font-family:{ReaderController.SelectedFont};font-size:{ReaderController.FontSize}px";
+
+    protected override void OnInitialized()
+    {
+        InteropService.RestartRequested += RestartTimer;
+        PublicationController.ChapterCompleted += HandleChapterCompleted;
+    }
+
+    private void StartTimer()
+    {
+        _timer?.Dispose();
+
+        ReaderController.IsComplete = false;
+
+        _timer = new Timer(_ =>
+        {
+            if (!ReaderController.IsRunning)
+                return;
+
+            PublicationController.SetNextWord();
+
+            InvokeAsync(StateHasChanged);
+
+            _timer.Change(
+                GetMicropauseAdjustedInterval(),
+                Timeout.InfiniteTimeSpan);
+
+        }, null,
+           ReaderController.GetInterval(),
+           Timeout.InfiniteTimeSpan);
+    }
+
+    public void RestartTimer()
+    {
+        if (_timer == null)
+            return;
+
+        _timer.Change(
+            ReaderController.GetInterval(),
+            Timeout.InfiniteTimeSpan);
+    }
+
+    private async Task ToggleReader()
+    {
+        await ReaderController.TogglePauseAsync();
+
+        if (ReaderController.IsRunning)
+            StartTimer();
+    }
+
+    private void Replay()
+    {
+        PublicationController.ResetWord();
+
+        ReaderController.IsRunning = true;
+        ReaderController.IsComplete = false;
+
+        _timer?.Change(
+            ReaderController.GetInterval(),
+            Timeout.InfiniteTimeSpan);
+
+        InvokeAsync(StateHasChanged);
+    }
+
+    private void PreviousChapter()
+    {
+        ResetReader();
+
+        PublicationController.PreviousChapter();
+
+        StateHasChanged();
+    }
+
+    private void NextChapter()
+    {
+        ResetReader();
+
+        PublicationController.NextChapter();
+
+        StateHasChanged();
+    }
+
+    private void ResetReader()
+    {
+        _timer?.Dispose();
+        _timer = null;
+
+        PublicationController.ResetWord();
+
+        ReaderController.Reset();
+    }
+
+    private void HandleChapterCompleted(object? sender, EventArgs e)
+    {
+        ReaderController.IsComplete = true;
+        ReaderController.IsRunning = false;
+
+        InvokeAsync(StateHasChanged);
+    }
+
+    private string ShortPreviousWord => Shorten(PublicationController.PreviousWord);
+
+    private string ShortNextWord =>
+        Shorten(
+            PublicationController.Words.Length > PublicationController.CurrentIndex + 1
+                ? PublicationController.Words[PublicationController.CurrentIndex + 1]
+                : "");
+
+    private static string Shorten(string word)
+    {
+        if (string.IsNullOrWhiteSpace(word))
+            return "";
+
+        if (word.Length <= 4)
+            return word;
+
+        return word[..3] + "…";
+    }
+
+    private TimeSpan GetMicropauseAdjustedInterval()
+    {
+        var lastChar = PublicationController.PreviousWord.LastOrDefault();
+
+        return ReaderController.GetMicropauseAdjustedInterval(lastChar);
+    }
+
+    public void Dispose()
+    {
+        _timer?.Dispose();
+
+        InteropService.RestartRequested -= RestartTimer;
+        PublicationController.ChapterCompleted -= HandleChapterCompleted;
+    }
+
+}

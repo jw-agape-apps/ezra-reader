@@ -1,0 +1,44 @@
+﻿global using System;
+global using System.Collections.Concurrent;
+global using System.Diagnostics;
+global using System.Globalization;
+global using System.IO.Compression;
+global using System.Net;
+global using System.Reflection;
+global using System.Text;
+global using System.Text.Json;
+global using System.Text.Json.Serialization;
+global using System.Text.RegularExpressions;
+global using System.Threading.Channels;
+global using System.Xml.Linq;
+global using System.Xml.Serialization;
+global using Microsoft.Extensions.DependencyInjection;
+
+global using SQLite;
+global using Serilog;
+global using MediatR;
+
+global using AgapeApps.EzraReader.Publications.BackgroundWorkers;
+global using AgapeApps.EzraReader.Publications.Cache;
+global using AgapeApps.EzraReader.Publications.Commands;
+global using AgapeApps.EzraReader.Publications.Entities;
+global using AgapeApps.EzraReader.Publications.ImportHandlers;
+global using AgapeApps.EzraReader.Publications.Models;
+global using AgapeApps.EzraReader.Publications.Notifications;
+global using AgapeApps.EzraReader.Publications.Helpers;
+global using AgapeApps.EzraReader.Publications.Domain;
+global using AgapeApps.EzraReader.Publications.Mappers;
+global using AgapeApps.EzraReader.Publications.Parsers;
+global using AgapeApps.EzraReader.Publications.Parsers.Scanners;
+global using AgapeApps.EzraReader.Publications.Parsers.Tokenizers;
+global using AgapeApps.EzraReader.Publications.Repositories;
+global using AgapeApps.EzraReader.Publications.Queries;
+
+global using AgapeApps.EzraReader.Core;
+global using AgapeApps.EzraReader.Core.Database;
+global using AgapeApps.EzraReader.Core.Entities;
+global using AgapeApps.EzraReader.Core.EventArgs;
+global using AgapeApps.EzraReader.Core.Helpers;
+global using AgapeApps.EzraReader.Core.Models;
+global using AgapeApps.EzraReader.Core.Notifications;
+global using AgapeApps.EzraReader.Core.Repositories;
